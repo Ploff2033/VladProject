@@ -1,0 +1,8 @@
+.data
+.git
+.vercel
+dist
+node_modules
+фото
+.env*
+.DS_Store

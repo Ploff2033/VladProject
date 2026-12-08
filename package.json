@@ -1,0 +1,13 @@
+{
+  "name": "mortgage-legal-landing",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node prototype/server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "type": "module"
+}

@@ -1,0 +1,35 @@
+.metrics { padding-block: 36px 68px; }
+.metrics-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.metrics h1 { font-size: clamp(2.35rem, 4vw, 3.9rem); line-height: 1.04; letter-spacing: -.05em; }
+.metrics-actions { display: flex; gap: 10px; align-items: center; }
+.metrics .button, .metrics select { min-height: 41px; font-size: .9rem; }
+.metrics select { border: 1px solid #aeb0a2; border-radius: 4px; background: var(--white); color: var(--ink); padding: 5px 9px; font-family: inherit; }
+#status-message { margin-block: 13px 15px; color: var(--soft); }
+#status-message:empty { margin-block: 0 24px; }
+.summary-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.summary-metrics > div { background: var(--white); padding: 17px; border: 1px solid var(--line); border-radius: 6px; }
+.summary-metrics strong { display: block; font: 400 2.4rem/1.1 var(--serif); margin: 8px 0; color: var(--forest); }
+.summary-metrics small, .metrics-caption { color: var(--soft); font-size: .9rem; line-height: 1.45; }
+.metrics-section { margin-top: 37px; }
+.metrics-section h2 { font-size: 2rem; line-height: 1.12; margin-bottom: 12px; }
+.table-wrap { overflow-x: auto; margin-block: 10px; }
+.metrics table { width: 100%; border-collapse: collapse; background: var(--white); text-align: left; }
+.metrics td, .metrics th { padding: .65rem .8rem; border-bottom: 1px solid var(--line); }
+.metrics th { font-size: .9rem; background: #e9e6d9; }
+.metrics td { font-size: .93rem; vertical-align: middle; overflow-wrap: anywhere; }
+.metrics td[data-type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+.metrics td small { display: block; }
+.metrics td:first-child { min-width: 154px; }
+.metrics td a { white-space: nowrap; }
+.metrics td [aria-invalid="true"] { border-color: var(--error); }
+.admin-nav { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .9rem; }
+.telegram-form { display: grid; gap: 1rem; max-width: 35rem; padding: 1.25rem; margin-top: .75rem; background: var(--white); border: 1px solid var(--line); border-radius: 6px; }
+.telegram-form small { color: var(--soft); }
+#telegram-message:empty { display: none; }
+#telegram-message[data-error="true"] { color: var(--error); }
+
+@media (max-width: 720px) {
+  .metrics-heading { align-items: start; flex-direction: column; }
+  .metrics-actions { flex-wrap: wrap; }
+  .summary-metrics { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+}
