@@ -83,6 +83,11 @@
           <label for="telegram-chat">Chat ID получателя</label>
           <input id="telegram-chat" type="text" maxlength="33" autocomplete="off" spellcheck="false" placeholder="ID личного чата или группы">
         </div>
+        <div class="form-field">
+          <label for="telegram-stats-chat">Личный Chat ID для статистики</label>
+          <input id="telegram-stats-chat" type="text" inputmode="numeric" maxlength="20" autocomplete="off" aria-describedby="telegram-stats-note">
+          <small id="telegram-stats-note">Если заявки приходят в личный чат, можно оставить поле пустым. Команда /stats покажет отчёт за 7 дней.</small>
+        </div>
         <label class="consent"><input id="telegram-enabled" type="checkbox"> Включить уведомления о новых заявках</label>
         <div class="metrics-actions">
           <button class="button button-primary" id="telegram-save" type="submit" disabled>Сохранить</button>

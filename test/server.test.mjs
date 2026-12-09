@@ -35,32 +35,40 @@ test('Vercel build creates separate pages and keeps previews in demo mode', () =
   assert.match(homepage, /src="\/assets\/team-faq\.webp"/);
   assert.doesNotMatch(homepage, /Материалы для первого разбора/);
   assert.ok(statSync(join(dist, 'assets/team-faq.webp')).size > 0);
-  const privacy = read('privacy.html');
-  assert.match(privacy, /Политика в отношении обработки персональных данных/);
-  assert.match(privacy, /noindex/);
-  assert.match(homepage, /href="\/privacy" data-privacy-link/);
+  assert.ok(!readdirSync(dist).includes('privacy.html'));
   const mortgage = read('bankrotstvo-fizicheskih-lic.html');
   assert.match(homepage, /src="\/assets\/team-hero\.webp"/);
   assert.match(mortgage, /src="\/assets\/mortgage-hero\.webp"/);
   assert.match(mortgage, /\/assets\/mortgage-hero-small\.webp 600w/);
   assert.ok(statSync(join(dist, 'assets/mortgage-hero.webp')).size > 0);
   assert.ok(statSync(join(dist, 'assets/mortgage-hero-small.webp')).size > 0);
-  assert.match(mortgage, /href="\/privacy" data-privacy-link/);
   assert.match(mortgage, /с отсрочкой оплаты/);
   assert.match(mortgage, /id="lead-form"[^>]*novalidate>/);
   assert.doesNotMatch(mortgage, /id="quiz-panel"/);
   for (const html of [homepage, mortgage, read('about.html')]) {
     assert.match(html, /<dialog[^>]+id="request-dialog"/);
     assert.match(html, /header-action[^>]+data-cta="header"/);
+    assert.match(html, /class="menu-toggle"[^>]+aria-controls="site-navigation"[^>]+aria-expanded="false"/);
+    assert.match(html, /<dialog class="mobile-menu" id="site-navigation"/);
+    assert.match(html, /id="phone"[^>]+inputmode="numeric"[^>]+required/);
+    assert.match(html, /<input type="checkbox" name="consent" id="consent" required/);
+    assert.match(html, /href="\/data#consent" data-consent-link/);
+    assert.equal(html.match(/<a data-privacy-link hidden\b/g)?.length, 2);
+    assert.doesNotMatch(html, /href="\/privacy"/);
     assert.equal(html.match(/id="lead-form"/g)?.length, 1);
   }
+  const consent = read('data.html');
+  assert.match(consent, /id="consent"/);
+  assert.match(consent, /<h1>Согласие на обработку персональных данных<\/h1>/);
+  assert.match(consent, /Срок действия и отзыв/);
+  assert.doesNotMatch(read('data.html'), /href="\/privacy"/);
   for (const page of ['about', 'price', 'articles', 'cases', 'faq', 'contacts', 'articles/ipoteka']) {
     assert.match(read(page + '.html'), /<h1>/);
   }
   assert.match(read('site-config.js'), / = null;/);
   assert.match(read('robots.txt'), /Disallow: \//);
   assert.equal(readdirSync(dist).includes('metrics.html'), false);
-  assert.equal(homepage.match(/class="social-placeholder" role="link" aria-disabled="true"/g)?.length, 8);
+  assert.equal(homepage.match(/class="social-placeholder" role="link" aria-disabled="true"/g)?.length, 12);
 
   execFileSync(process.execPath, ['scripts/build.mjs'], {
     cwd: project,
@@ -80,12 +88,14 @@ test('Vercel build creates separate pages and keeps previews in demo mode', () =
   for (const page of ['index.html', 'bankrotstvo-fizicheskih-lic.html', 'articles/ipoteka.html']) {
     const html = read(page);
     const matches = html.match(/href="https:\/\/t\.me\/practice_example\?from=site&amp;view=1"/g);
-    assert.equal(matches?.length, 2, page);
+    assert.equal(matches?.length, 3, page);
     assert.doesNotMatch(html, /class="social-placeholder"/);
     for (const section of ['header', 'footer']) {
       const markup = html.match(new RegExp('<' + section + '\\b[\\s\\S]*?<\\/' + section + '>'))?.[0] ?? '';
       const socials = markup.match(/class="social-links"[^>]*>(.*?)<\/nav>/s)?.[1] ?? '';
-      assert.deepEqual([...socials.matchAll(/>([^<]+)<\/a>/g)].map(([, label]) => label), ['Telegram', 'WhatsApp', 'YouTube', 'MAX']);
+      assert.deepEqual([...socials.matchAll(/<a [^>]+aria-label="([^"]+)"/g)].map(([, label]) => label), ['Telegram', 'WhatsApp', 'YouTube', 'MAX']);
+      assert.equal(socials.match(/class="social-mark"/g)?.length, 4);
+      assert.equal(socials.match(/<svg /g)?.length, 3);
     }
   }
 });
@@ -158,7 +168,7 @@ test('existing SQLite records survive and the local lead flow uses the new page'
   db.close();
 
   const port = await start(t, directory);
-  assert.equal((await call(port, '/privacy')).status, 200);
+  assert.equal((await call(port, '/privacy')).status, 404);
   assert.match((await call(port, '/')).data, /id="quiz-panel"/);
   assert.doesNotMatch((await call(port, '/bankrotstvo-fizicheskih-lic/')).data, /id="quiz-panel"/);
   assert.match((await call(port, '/site-config.js')).data, / = "";/);
@@ -208,6 +218,9 @@ test('Vercel can send directly to the configured API origin', async t => {
     SITE_CONSENT_URL: 'https://practice.example/consent', SITE_CONSENT_VERSION: 'test-v1'
   });
   const headers = { host: 'intake.example', origin: frontend, 'sec-fetch-site': 'cross-site' };
+  const settings = await call(port, '/api/site-settings', { headers });
+  assert.equal(settings.data.privacyUrl, 'https://practice.example/privacy');
+  assert.equal(settings.data.consentUrl, 'https://practice.example/consent');
   const options = await call(port, '/api/lead', { method: 'OPTIONS', headers });
   assert.equal(options.status, 204);
   assert.equal(options.headers['access-control-allow-origin'], frontend);
@@ -217,6 +230,8 @@ test('Vercel can send directly to the configured API origin', async t => {
   const id = randomUUID();
   const body = { id, phone: testPhone, consent: true, quiz, visitId: visit.data.visitId };
   const send = (payload, h = headers) => call(port, '/api/lead', { method: 'POST', headers: h, body: payload });
+  assert.equal((await send({ ...body, phone: '+7 (999) 123-45-6' })).data.field, 'phone');
+  assert.equal((await send({ ...body, phone: '+7 (999) 123-45-6x' })).data.field, 'phone');
   assert.equal((await send(body, {...headers, origin:'https://stranger.example'})).status, 403);
   assert.equal((await send({ ...body, quiz: { ...quiz, region: 'invalid' } })).status, 422);
   assert.equal((await send({ ...body, consent: false })).status, 422);
@@ -263,7 +278,7 @@ test('Telegram settings stay private and lead retries do not duplicate notificat
   assert.equal((await call(port, path, { method: 'POST', headers: { ...headers, origin: 'https://other.example' }, body })).status, 403);
   assert.equal((await call(port, path, { method: 'POST', headers, body: { ...body, botToken: '' } })).status, 422);
   const saved = await call(port, path, { method: 'POST', headers, body });
-  assert.deepEqual(saved.data, { tokenSaved: true, chatId, enabled: true, pending: 0, failed: 0 });
+  assert.deepEqual(saved.data, { tokenSaved: true, chatId, statsChatId: '', enabled: true, pending: 0, failed: 0 });
   assert.doesNotMatch(JSON.stringify((await call(port, path, { headers })).data), /mock_bot_token/);
   assert.doesNotMatch(JSON.stringify((await call(port, '/api/site-settings')).data), /mock_bot_token/);
   assert.equal((await call(port, path + '/test', { method: 'POST', headers, body: {} })).status, 200);
@@ -282,4 +297,68 @@ test('Telegram settings stay private and lead retries do not duplicate notificat
   const db = new DatabaseSync(join(directory, 'leads.sqlite'), { readOnly: true });
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM telegram_outbox WHERE sent_at IS NOT NULL').get().count, 1);
   db.close();
+});
+
+test('Telegram stats only answer the configured private chat and advance the update cursor', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'landing-telegram-stats-'));
+  const log = join(directory, 'messages.jsonl');
+  const mock = join(directory, 'mock.mjs');
+  const botToken = '123456789:mock_bot_token_aaaaaaaaaaaaaaaaa';
+  writeFileSync(log, '');
+  writeFileSync(mock, `
+    import { appendFileSync } from 'node:fs';
+    const privateChat = { type: 'private', id: 1234567 };
+    const updates = [
+      { update_id: 100, message: { chat: { type: 'supergroup', id: -200 }, text: '/stats' } },
+      { update_id: 101, message: { chat: { type: 'private', id: 7654321 }, text: '/stats' } },
+      { update_id: 102, message: { chat: privateChat, text: '/stats 30' } },
+      { update_id: 103, message: { chat: privateChat, text: '/stats all' } },
+      { update_id: 104, message: { chat: privateChat, text: 'Привет' } },
+    ];
+    globalThis.fetch = async (url, options) => {
+      const base = 'https://api.telegram.org/bot' + process.env.TEST_BOT_TOKEN;
+      const body = JSON.parse(options.body);
+      if (url === base + '/getUpdates') {
+        return Response.json({ ok: true, result: updates.filter(update => update.update_id >= body.offset) });
+      }
+      if (url !== base + '/sendMessage') throw new Error('Unexpected request');
+      appendFileSync(process.env.TEST_TELEGRAM_LOG, JSON.stringify(body) + '\\n');
+      return Response.json({ ok: true });
+    };
+  `);
+  const port = await start(t, directory, { TEST_TELEGRAM_LOG: log, TEST_BOT_TOKEN: botToken }, ['--import', mock]);
+  const database = join(directory, 'leads.sqlite');
+  const headers = adminHeaders(readFileSync(database + '.admin-password', 'utf8').trim());
+  for (const funnel of ['general', 'mortgage']) {
+    const body = { id: randomUUID(), phone: testPhone, name: 'Тестовое имя', consent: true, funnel };
+    assert.equal((await call(port, '/api/lead', { method: 'POST', body })).status, 201);
+  }
+  const path = '/api/admin/settings/telegram';
+  const body = { botToken, chatId: '-200', statsChatId: '1234567', enabled: true };
+  assert.equal((await call(port, path, {
+    method: 'POST', headers, body: { ...body, statsChatId: '-200' },
+  })).status, 422);
+  const response = await call(port, path, { method: 'POST', headers, body });
+  assert.equal(response.status, 200);
+  assert.equal(response.data.statsChatId, '1234567');
+
+  const db = new DatabaseSync(database, { readOnly: true });
+  try {
+    const position = db.prepare('SELECT next_offset FROM telegram_poll WHERE bot_id = ?');
+    for (let attempt = 0; attempt < 30 && position.get('123456789')?.next_offset !== 105; attempt++) await delay(50);
+    assert.equal(position.get('123456789')?.next_offset, 105);
+    const messages = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+    assert.equal(messages.length, 2);
+    assert.deepEqual(messages.map(message => message.chat_id), ['1234567', '1234567']);
+    assert.match(messages[0].text, /за последние 30 дней/);
+    assert.match(messages[1].text, /за всё время/);
+    for (const { text } of messages) {
+      assert.match(text, /Визиты: 2\nЗаявки: 2/);
+      assert.match(text, /Общая воронка — визиты 1, заявки 1/);
+      assert.match(text, /Ипотека — визиты 1, заявки 1/);
+      assert.doesNotMatch(text, /Тестовое имя|0000000000/);
+    }
+  } finally {
+    db.close();
+  }
 });

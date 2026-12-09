@@ -26,7 +26,7 @@ export function requestForm({ withQuiz = false } = {}) {
           </div>
           <div class="form-field">
             <label for="phone">Телефон</label>
-            <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="24" required aria-describedby="phone-error">
+            <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" placeholder="+7 (___) ___-__-__" required aria-describedby="phone-error">
             <span class="field-error" id="phone-error"></span>
           </div>
           <div class="form-field">
@@ -38,7 +38,7 @@ export function requestForm({ withQuiz = false } = {}) {
               <input type="checkbox" name="consent" id="consent" required aria-describedby="consent-error">
               <span>Даю согласие на обработку данных для ответа на заявку.</span>
             </label>
-            <div class="policy-links"><a id="consent-link" href="/data#consent" target="_blank" rel="noopener">Текст согласия</a><a href="/privacy" data-privacy-link target="_blank" rel="noopener">Политика обработки данных</a></div>
+            <div class="policy-links"><a id="consent-link" href="/data#consent" data-consent-link target="_blank" rel="noopener">Текст согласия</a><a data-privacy-link hidden target="_blank" rel="noopener">Политика обработки данных</a></div>
             <span class="field-error" id="consent-error"></span>
           </div>
           <button class="button button-primary form-submit" type="submit">Отправить заявку</button>

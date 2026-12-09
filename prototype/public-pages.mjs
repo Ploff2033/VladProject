@@ -1,16 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { practiceHtml, practicePages } from './practice-pages.mjs';
 import { requestDialog, requestForm } from './request-form.mjs';
-import { socialNavigation } from './social-links.mjs';
+import { siteFooter, siteHeader } from './site-chrome.mjs';
 
 const root = new URL('./', import.meta.url);
 export const productPath = '/bankrotstvo-fizicheskih-lic';
-const privacyPath = '/privacy';
 const indexablePaths = [...practicePages.keys(), productPath];
-export const paths = [...indexablePaths, privacyPath];
+export const paths = [...indexablePaths, '/data'];
 export const assetTypes = new Map([
   ...['styles.css'].map(name => ['/' + name, 'text/css; charset=utf-8']),
-  ...['app.js', 'common.js', 'quiz.js', 'quiz-questions.mjs'].map(name => ['/' + name, 'text/javascript; charset=utf-8']),
+  ...['app.js', 'common.js', 'phone.mjs', 'quiz.js', 'quiz-questions.mjs'].map(name => ['/' + name, 'text/javascript; charset=utf-8']),
   ...['team-hero', 'team-hero-small', 'mortgage-hero', 'mortgage-hero-small', 'team-portrait-one', 'team-portrait-two', 'team-faq']
     .map(name => ['/assets/' + name + '.webp', 'image/webp']),
 ]);
@@ -23,10 +22,9 @@ export function httpsOrigin(value, name) {
   return url.origin;
 }
 export function htmlFor(path, publicUrl = '', socialLinks = []) {
-  if (path === privacyPath) return readFileSync(new URL('privacy.html', root), 'utf8');
-  const socialNav = socialNavigation(socialLinks);
+  if (path === '/data') return readFileSync(new URL('data.html', root), 'utf8');
   const page = practicePages.get(path);
-  if (page) return practiceHtml(page, path, { publicUrl, socialNav });
+  if (page) return practiceHtml(page, path, { publicUrl, socialLinks });
   if (path === productPath) {
     const meta = publicUrl
       ? `<link rel="canonical" href="${publicUrl + path}"><meta property="og:url" content="${publicUrl + path}"><meta property="og:image" content="${publicUrl}/assets/mortgage-hero.webp">`
@@ -35,7 +33,8 @@ export function htmlFor(path, publicUrl = '', socialLinks = []) {
       .replace('<!-- search-metadata -->', meta)
       .replace('<!-- request-form -->', requestForm())
       .replace('<!-- request-dialog -->', requestDialog())
-      .replaceAll('<!-- social-links -->', () => socialNav);
+      .replace('<!-- site-header -->', () => siteHeader({ socialLinks, mortgage: true }))
+      .replace('<!-- site-footer -->', () => siteFooter({ socialLinks, mortgage: true }));
   }
   return null;
 }

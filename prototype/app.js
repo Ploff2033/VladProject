@@ -1,5 +1,6 @@
 import { apiOrigin, getSiteSettings, utm } from './common.js';
 import { setupQuiz } from './quiz.js';
+import { bindPhoneMask, normalizePhone } from './phone.mjs';
 
 const form = document.querySelector('#lead-form');
 const submit = form.querySelector('button[type="submit"]');
@@ -65,7 +66,7 @@ for (const link of document.querySelectorAll('[data-cta]')) {
     if (!canOpenDialog || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (dialog.open) return;
-    opener = link;
+    opener = link.closest('.mobile-menu') ? document.querySelector('.menu-toggle') : link;
     if (entry.parentElement !== dialogContent) dialogContent.append(entry);
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -96,22 +97,17 @@ dialog.addEventListener('click', event => {
 });
 
 const answers = withQuiz ? setupQuiz({ form, track }) : undefined;
-const consentBlock = document.querySelector('#consent-block');
 if (apiOrigin) {
-  consentBlock.hidden = true;
   submit.disabled = true;
 }
 if (demo) {
   document.querySelector('#demo-note').hidden = false;
-  consentBlock.hidden = true;
   submit.textContent = 'Проверить отправку';
 }
 const ready = getSiteSettings().then(settings => {
   if (demo) return false;
-  if (settings?.consentUrl) document.querySelector('#consent-link').href = settings.consentUrl;
   const available = Boolean(settings && (!apiOrigin || (settings.privacyUrl && settings.consentUrl)));
   if (apiOrigin) {
-    consentBlock.hidden = !available;
     submit.disabled = !available;
     if (!available) {
       formError.textContent = 'Форма временно недоступна. Попробуйте позже.';
@@ -126,6 +122,7 @@ function showFieldError(input, message) {
   if (message) input.setAttribute('aria-invalid', 'true');
   else input.removeAttribute('aria-invalid');
 }
+bindPhoneMask(phone);
 phone.addEventListener('input', () => showFieldError(phone, ''));
 consent.addEventListener('change', () => showFieldError(consent, ''));
 
@@ -145,14 +142,11 @@ form.addEventListener('submit', async event => {
   showFieldError(consent, '');
   formError.hidden = true;
 
-  const rawPhone = phone.value.trim();
-  const digits = rawPhone.replace(/\D/g, '');
-  const validPhone = /^[+\d\s()-]+$/.test(rawPhone) &&
-    (digits.length === 10 || (digits.length === 11 && /^[78]/.test(digits)));
-  if (!validPhone) showFieldError(phone, 'Укажите телефон в формате +7 (999) 123-45-67.');
-  if (!demo && !consent.checked) showFieldError(consent, 'Подтвердите согласие на обработку данных.');
-  if (!validPhone || (!demo && !consent.checked)) {
-    (validPhone ? consent : phone).focus();
+  const normalizedPhone = normalizePhone(phone.value);
+  if (!normalizedPhone) showFieldError(phone, 'Укажите телефон в формате +7 (999) 123-45-67.');
+  if (!consent.checked) showFieldError(consent, 'Подтвердите согласие на обработку данных.');
+  if (!normalizedPhone || !consent.checked) {
+    (normalizedPhone ? consent : phone).focus();
     return;
   }
   if (demo) {
@@ -173,7 +167,7 @@ form.addEventListener('submit', async event => {
     await ensureVisit();
     attemptId ??= crypto.randomUUID();
     const response = await post('/api/lead', {
-      id: attemptId, phone: rawPhone, name: nameInput.value, consent: true, quiz: answers,
+      id: attemptId, phone: normalizedPhone, name: nameInput.value, consent: consent.checked, quiz: answers,
       website: form.elements.website.value,
     });
     const result = await response.json();

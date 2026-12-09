@@ -24,8 +24,8 @@ export function createAdmin({ storage, telegram, adminToken, dbPath, json, reque
   const expected = digest('Basic ' + Buffer.from('admin:' + password).toString('base64'));
 
   function settingsView() {
-    const { botToken, chatId, enabled } = storage.telegramSettings();
-    return { tokenSaved: Boolean(botToken), chatId, enabled: Boolean(enabled), ...storage.telegramDeliveryCounts(chatId) };
+    const { botToken, chatId, statsChatId, enabled } = storage.telegramSettings();
+    return { tokenSaved: Boolean(botToken), chatId, statsChatId, enabled: Boolean(enabled), ...storage.telegramDeliveryCounts(chatId) };
   }
 
   function saveSettings(body, response) {
@@ -40,11 +40,19 @@ export function createAdmin({ storage, telegram, adminToken, dbPath, json, reque
     if (chatId && !/^(?:-?[1-9]\d{0,19}|@[A-Za-z][A-Za-z0-9_]{4,31})$/.test(chatId)) {
       return json(response, 422, { message: 'Укажите числовой Chat ID или @имя канала.' });
     }
-    const botToken = suppliedToken || storage.telegramSettings().botToken;
+    const previous = storage.telegramSettings();
+    if (body.statsChatId !== undefined && typeof body.statsChatId !== 'string') {
+      return json(response, 422, { message: 'Укажите Chat ID личного чата для статистики.' });
+    }
+    const statsChatId = body.statsChatId === undefined ? previous.statsChatId : body.statsChatId.trim();
+    if (statsChatId && !/^[1-9]\d{0,19}$/.test(statsChatId)) {
+      return json(response, 422, { message: 'Для статистики укажите положительный Chat ID личного чата.' });
+    }
+    const botToken = suppliedToken || previous.botToken;
     if (body.enabled && (!botToken || !chatId)) {
       return json(response, 422, { message: 'Для уведомлений нужны токен и Chat ID.' });
     }
-    storage.saveTelegramSettings({ botToken, chatId, enabled: body.enabled });
+    storage.saveTelegramSettings({ botToken, chatId, statsChatId, enabled: body.enabled });
     telegram.run();
     return json(response, 200, settingsView());
   }
@@ -52,7 +60,7 @@ export function createAdmin({ storage, telegram, adminToken, dbPath, json, reque
   async function sendTest(response) {
     const settings = storage.telegramSettings();
     if (!settings.botToken || !settings.chatId) return json(response, 422, { message: 'Сначала сохраните токен и Chat ID.' });
-    const result = await sendTelegramMessage(settings, 'Проверка уведомлений сайта «Ипотека и право».');
+    const result = await sendTelegramMessage(settings, 'Проверка уведомлений сайта «Годяевы».');
     if (!result.ok) {
       const message = result.temporary
         ? 'Telegram временно недоступен. Повторите проверку позже.'

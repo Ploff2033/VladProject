@@ -1,4 +1,5 @@
 import { requestDialog, requestForm } from './request-form.mjs';
+import { siteFooter, siteHeader } from './site-chrome.mjs';
 
 const product = '/bankrotstvo-fizicheskih-lic';
 const links = [
@@ -205,7 +206,7 @@ function structuredData(path, publicUrl) {
   return `<script type="application/ld+json">${encoded}</script>`;
 }
 
-export function practiceHtml(page, path, { publicUrl = '', socialNav = '' } = {}) {
+export function practiceHtml(page, path, { publicUrl = '', socialLinks = [] } = {}) {
   const title = escape(page.title);
   const description = escape(page.description);
   const url = publicUrl + path;
@@ -231,19 +232,14 @@ export function practiceHtml(page, path, { publicUrl = '', socialNav = '' } = {}
 </head>
 <body>
   <a class="skip-link" href="#main">К содержанию</a>
-  <header class="site-header"><div class="page-width header-inner practice-header">
-    <a class="brand" href="/">Годяевы</a>
-    <nav class="site-nav" aria-label="Разделы сайта">${anchorLinks(links)}${mortgageLink('Ипотека', 'mortgage-nav-link')}</nav>
-    ${consultationLink({ label: 'Разобрать ситуацию', classes: 'button button-outline header-action', onHome, placement: 'header' })}
-    ${socialNav}
-  </div></header>
+  ${siteHeader({
+    navigation: anchorLinks(links) + mortgageLink('Ипотека', 'mortgage-nav-link'),
+    requestHref: (onHome ? '' : '/') + '#contacts',
+    label: 'Разобрать ситуацию',
+    socialLinks,
+  })}
   <main id="main">${page.heading ? `<section class="page-width section practice-page"><h1>${page.heading}</h1>${page.body}</section>${warning}` : page.body}</main>
-  <footer class="site-footer"><div class="page-width footer-inner practice-footer">
-    <a class="brand" href="/">Годяевы</a>
-    <nav aria-label="Разделы сайта в подвале">${anchorLinks([...links, ['#cases','Разборы']])}${mortgageLink('Ипотека')}</nav>
-    <a class="footer-policy" href="/privacy" data-privacy-link>Политика обработки данных</a>
-    ${socialNav}
-  </div></footer>
+  ${siteFooter({ socialLinks, onHome })}
   ${requestDialog({ withQuiz: true, inline: onHome })}
 </body>
 </html>`;

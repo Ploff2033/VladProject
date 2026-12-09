@@ -2,6 +2,7 @@ const endpoint = '/api/admin/settings/telegram';
 const form = document.querySelector('#telegram-form');
 const token = document.querySelector('#telegram-token');
 const chat = document.querySelector('#telegram-chat');
+const statsChat = document.querySelector('#telegram-stats-chat');
 const enabled = document.querySelector('#telegram-enabled');
 const save = document.querySelector('#telegram-save');
 const test = document.querySelector('#telegram-test');
@@ -19,13 +20,15 @@ function showMessage(text, error = false) {
 function updateButtons() {
   save.disabled = busy || !saved;
   test.disabled = save.disabled || !saved.tokenSaved || !saved.chatId ||
-    Boolean(token.value) || chat.value !== saved.chatId || enabled.checked !== saved.enabled;
+    Boolean(token.value) || chat.value !== saved.chatId || statsChat.value !== saved.statsChatId ||
+    enabled.checked !== saved.enabled;
 }
 
 function render(settings) {
   saved = settings;
   token.value = '';
   chat.value = settings.chatId;
+  statsChat.value = settings.statsChatId;
   enabled.checked = settings.enabled;
   note.textContent = settings.tokenSaved
     ? 'Токен сохранён. Заполните поле, только если хотите заменить его.'
@@ -66,7 +69,9 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   if (save.disabled) return;
   run(async () => {
-    render(await send(endpoint, { botToken: token.value, chatId: chat.value, enabled: enabled.checked }));
+    render(await send(endpoint, {
+      botToken: token.value, chatId: chat.value, statsChatId: statsChat.value, enabled: enabled.checked,
+    }));
   }, 'Настройки сохранены.');
 });
 

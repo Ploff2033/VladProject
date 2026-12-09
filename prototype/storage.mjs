@@ -45,6 +45,11 @@ export function openStorage(path) {
       chat_id TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
       next_attempt_at INTEGER, sent_at INTEGER
     );
+    CREATE TABLE IF NOT EXISTS telegram_poll (
+      bot_id TEXT PRIMARY KEY, next_offset INTEGER NOT NULL DEFAULT 0,
+      offset_updated_at INTEGER NOT NULL DEFAULT 0,
+      owner TEXT NOT NULL, lease_until INTEGER NOT NULL
+    );
     CREATE TRIGGER IF NOT EXISTS queue_telegram_notification
     AFTER INSERT ON leads
     BEGIN
@@ -64,6 +69,9 @@ export function openStorage(path) {
     if (!db.prepare('PRAGMA table_info(visits)').all().some(column => column.name === 'funnel')) {
       db.exec("ALTER TABLE visits ADD COLUMN funnel TEXT NOT NULL DEFAULT 'mortgage'");
     }
+    if (!db.prepare('PRAGMA table_info(telegram_settings)').all().some(column => column.name === 'stats_chat_id')) {
+      db.exec("ALTER TABLE telegram_settings ADD COLUMN stats_chat_id TEXT NOT NULL DEFAULT ''");
+    }
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
@@ -81,10 +89,14 @@ export function openStorage(path) {
     VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
   `);
   const updateStatus = db.prepare('UPDATE leads SET status = ? WHERE id = ?');
-  const getTelegram = db.prepare('SELECT bot_token AS botToken, chat_id AS chatId, enabled FROM telegram_settings WHERE id = 1');
+  const getTelegram = db.prepare(`
+    SELECT bot_token AS botToken, chat_id AS chatId, stats_chat_id AS statsChatId, enabled
+    FROM telegram_settings WHERE id = 1
+  `);
   const saveTelegram = db.prepare(`
-    INSERT INTO telegram_settings (id, bot_token, chat_id, enabled) VALUES (1, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET bot_token = excluded.bot_token, chat_id = excluded.chat_id, enabled = excluded.enabled
+    INSERT INTO telegram_settings (id, bot_token, chat_id, stats_chat_id, enabled) VALUES (1, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET bot_token = excluded.bot_token, chat_id = excluded.chat_id,
+      stats_chat_id = excluded.stats_chat_id, enabled = excluded.enabled
   `);
   const deliveryCounts = db.prepare(`
     SELECT COUNT(CASE WHEN next_attempt_at IS NOT NULL THEN 1 END) AS pending,
@@ -101,6 +113,16 @@ export function openStorage(path) {
   const settleDelivery = db.prepare(`
     UPDATE telegram_outbox SET next_attempt_at = ?, sent_at = ? WHERE lead_id = ? AND attempts = ?
   `);
+  const claimPoll = db.prepare(`
+    INSERT INTO telegram_poll (bot_id, owner, lease_until) VALUES (?, ?, ?)
+    ON CONFLICT(bot_id) DO UPDATE SET owner = excluded.owner, lease_until = excluded.lease_until
+    WHERE telegram_poll.lease_until <= ?
+    RETURNING next_offset AS offset, offset_updated_at AS updatedAt
+  `);
+  const advancePoll = db.prepare(`
+    UPDATE telegram_poll SET next_offset = ?, offset_updated_at = ? WHERE bot_id = ? AND owner = ?
+  `);
+  const releasePoll = db.prepare('UPDATE telegram_poll SET lease_until = 0 WHERE bot_id = ? AND owner = ?');
   const visitCounts = db.prepare(`
     SELECT COUNT(*) AS visits,
       COUNT(CASE WHEN EXISTS (SELECT 1 FROM clicks WHERE visit_id = visits.id AND placement IN ('header', 'hero', 'footer')) THEN 1 END) AS clicked,
@@ -132,6 +154,10 @@ export function openStorage(path) {
     WHERE visits.created_at >= ? AND (? IS NULL OR visits.funnel = ?) ORDER BY leads.created_at DESC LIMIT 100
   `);
 
+  function summary(filters) {
+    return { ...visitCounts.get(...filters), leads: leadCounts.get(...filters) };
+  }
+
   return {
     visit(previousId, utm, funnel) {
       const now = Date.now();
@@ -157,10 +183,10 @@ export function openStorage(path) {
       return updateStatus.run(status, id).changes === 1;
     },
     telegramSettings() {
-      return getTelegram.get() ?? { botToken: '', chatId: '', enabled: 0 };
+      return getTelegram.get() ?? { botToken: '', chatId: '', statsChatId: '', enabled: 0 };
     },
-    saveTelegramSettings({ botToken, chatId, enabled }) {
-      saveTelegram.run(botToken, chatId, Number(enabled));
+    saveTelegramSettings({ botToken, chatId, statsChatId, enabled }) {
+      saveTelegram.run(botToken, chatId, statsChatId, Number(enabled));
     },
     telegramDeliveryCounts(chatId) {
       return deliveryCounts.get(chatId);
@@ -172,13 +198,29 @@ export function openStorage(path) {
     settleTelegramDelivery({ leadId, attempts }, sentAt, nextAttemptAt) {
       settleDelivery.run(nextAttemptAt, sentAt, leadId, attempts);
     },
+    claimTelegramPoll(botId, owner, leaseUntil, now) {
+      return claimPoll.get(botId, owner, leaseUntil, now);
+    },
+    advanceTelegramPoll(botId, owner, offset) {
+      advancePoll.run(offset, Date.now(), botId, owner);
+    },
+    releaseTelegramPoll(botId, owner) {
+      releasePoll.run(botId, owner);
+    },
+    metricsSummary(days) {
+      const since = days ? Date.now() - days * 86_400_000 : 0;
+      return {
+        total: summary([since, null, null]),
+        general: summary([since, 'general', 'general']),
+        mortgage: summary([since, 'mortgage', 'mortgage']),
+      };
+    },
     metrics(days, funnel = null) {
       const since = days ? Date.now() - days * 86_400_000 : 0;
       const filters = [since, funnel, funnel];
       const parseUtm = row => ({ ...row, utm: JSON.parse(row.utm) });
       return {
-        ...visitCounts.get(...filters),
-        leads: leadCounts.get(...filters),
+        ...summary(filters),
         campaigns: campaigns.all(...filters).map(parseUtm),
         placements: clicks.all(...filters),
         recentLeads: listLeads.all(...filters).map(row => ({ ...parseUtm(row), quiz: JSON.parse(row.quiz) })),

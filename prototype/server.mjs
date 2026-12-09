@@ -8,6 +8,7 @@ import { createTelegramDelivery } from './telegram.mjs';
 import { assetTypes, configScript, htmlFor, httpsOrigin, robots, sitemap } from './public-pages.mjs';
 import { questions } from './quiz-questions.mjs';
 import { readSocialLinks } from './social-links.mjs';
+import { normalizePhone } from './phone.mjs';
 
 const port = Number(process.env.PORT ?? 4173);
 const host = process.env.HOST ?? '127.0.0.1';
@@ -44,7 +45,6 @@ const admin = createAdmin({ storage, telegram, adminToken, dbPath, json, request
 const root = new URL('./', import.meta.url);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const staticFiles = new Map([
-  ['/data', ['data.html', 'text/html; charset=utf-8']],
   ['/admin', ['metrics.html', 'text/html; charset=utf-8']],
   ['/admin/metrics.css', ['metrics.css', 'text/css; charset=utf-8']],
   ['/admin/metrics.js', ['metrics.js', 'text/javascript; charset=utf-8']],
@@ -103,14 +103,6 @@ function getVisit(request, response, body, crossOrigin) {
     response.setHeader('Set-Cookie', sessionCookie + '=' + visit + '; Path=/; Max-Age=1800; HttpOnly; SameSite=Lax' + secure);
   }
   return visit;
-}
-
-function normalizePhone(value) {
-  if (typeof value !== 'string' || value.length > 24 || !/^[+\d\s()-]+$/.test(value)) return null;
-  const digits = value.replace(/\D/g, '');
-  if (digits.length === 10) return '+7' + digits;
-  if (digits.length === 11 && /^[78]/.test(digits)) return '+7' + digits.slice(1);
-  return null;
 }
 
 function sendStatic(response, method, content, type) {
