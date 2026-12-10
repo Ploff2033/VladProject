@@ -9,6 +9,7 @@ import { request } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
+import { telegramConsentVersion } from '../prototype/consent.mjs';
 
 const project = new URL('../', import.meta.url);
 
@@ -61,6 +62,11 @@ test('Vercel build creates separate pages and keeps previews in demo mode', () =
   assert.match(consent, /id="consent"/);
   assert.match(consent, /<h1>Согласие на обработку персональных данных<\/h1>/);
   assert.match(consent, /Срок действия и отзыв/);
+  for (const html of [homepage, mortgage, consent]) {
+    assert.match(html, /ИП Годяев Владислав Сергеевич.*ИНН 632142473837.*ОГРНИП 321508100004932/);
+  }
+  assert.doesNotMatch(consent, /Проект для согласования/);
+  assert.match(consent, /передать через Telegram Bot API указанные в заявке имя и телефон/);
   assert.doesNotMatch(read('data.html'), /href="\/privacy"/);
   for (const page of ['about', 'price', 'articles', 'cases', 'faq', 'contacts', 'articles/ipoteka']) {
     assert.match(read(page + '.html'), /<h1>/);
@@ -254,7 +260,7 @@ test('Vercel can send directly to the configured API origin', async t => {
   assert.equal((await call(port, '/api/admin/metrics', { headers: admin })).data.leads.eligible, 1);
 });
 
-test('Telegram settings stay private and lead retries do not duplicate notifications', async t => {
+test('Telegram sends contacts only to a private chat with the current consent', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'landing-telegram-'));
   const log = join(directory, 'messages.jsonl');
   const mock = join(directory, 'mock.mjs');
@@ -263,13 +269,17 @@ test('Telegram settings stay private and lead retries do not duplicate notificat
   writeFileSync(mock, `
     import { appendFileSync } from 'node:fs';
     globalThis.fetch = async (url, options) => {
-      if (url !== 'https://api.telegram.org/bot' + process.env.TEST_BOT_TOKEN + '/sendMessage') throw new Error('Unexpected request');
+      const base = 'https://api.telegram.org/bot' + process.env.TEST_BOT_TOKEN;
+      if (url === base + '/getUpdates') return Response.json({ ok: true, result: [] });
+      if (url !== base + '/sendMessage') throw new Error('Unexpected request');
       const body = JSON.parse(options.body);
       appendFileSync(process.env.TEST_TELEGRAM_LOG, JSON.stringify(body) + '\\n');
       return Response.json({ ok: true });
     };
   `);
-  const port = await start(t, directory, { TEST_TELEGRAM_LOG: log, TEST_BOT_TOKEN: botToken }, ['--import', mock]);
+  const port = await start(t, directory, {
+    TEST_TELEGRAM_LOG: log, TEST_BOT_TOKEN: botToken, SITE_CONSENT_VERSION: telegramConsentVersion,
+  }, ['--import', mock]);
   const headers = adminHeaders(readFileSync(join(directory, 'leads.sqlite.admin-password'), 'utf8').trim());
   const path = '/api/admin/settings/telegram';
   const chatId = '-1001234567890';
@@ -282,8 +292,9 @@ test('Telegram settings stay private and lead retries do not duplicate notificat
   assert.doesNotMatch(JSON.stringify((await call(port, path, { headers })).data), /mock_bot_token/);
   assert.doesNotMatch(JSON.stringify((await call(port, '/api/site-settings')).data), /mock_bot_token/);
   assert.equal((await call(port, path + '/test', { method: 'POST', headers, body: {} })).status, 200);
-  const lead = { id: randomUUID(), phone: testPhone, name: 'Тестовое имя', consent: true, quiz };
+  const lead = { id: randomUUID(), phone: testPhone, name: 'Тестовое имя', consent: true, consentVersion: telegramConsentVersion, quiz };
   const submit = payload => call(port, '/api/lead', { method: 'POST', body: payload });
+  assert.equal((await submit({ ...lead, consentVersion: undefined })).status, 422);
   assert.equal((await submit(lead)).status, 201);
   assert.equal((await submit(lead)).status, 200);
   const messages = () => readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line));
@@ -292,10 +303,23 @@ test('Telegram settings stay private and lead retries do not duplicate notificat
   assert.equal((await submit({ ...lead, id: randomUUID() })).status, 201);
   assert.equal(messages().length, 2);
   assert.equal(messages()[1].chat_id, chatId);
-  assert.ok(messages()[1].text.includes(lead.id.slice(0, 8)));
+  assert.match(messages()[1].text, /Новая заявка/);
+  assert.ok(!messages()[1].text.includes(lead.id.slice(0, 8)));
   assert.doesNotMatch(messages()[1].text, /Тестовое имя|0000000000|from700/);
-  const db = new DatabaseSync(join(directory, 'leads.sqlite'), { readOnly: true });
-  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM telegram_outbox WHERE sent_at IS NOT NULL').get().count, 1);
+  const privateChatId = '123456789';
+  assert.equal((await call(port, path, { method: 'POST', headers, body: { ...body, chatId: privateChatId } })).status, 200);
+  const db = new DatabaseSync(join(directory, 'leads.sqlite'));
+  db.prepare(`INSERT INTO leads (id, visit_id, created_at, phone, name, consent_version)
+    SELECT ?, visit_id, ?, phone, 'Имя из старой заявки', 'local-demo-v1' FROM leads WHERE id = ?`)
+    .run(randomUUID(), Date.now(), lead.id);
+  assert.equal((await submit({ ...lead, id: randomUUID() })).status, 201);
+  for (let attempt = 0; attempt < 30 && messages().length < 4; attempt++) await delay(50);
+  const privateMessages = messages().filter(message => message.chat_id === privateChatId);
+  assert.equal(privateMessages.length, 2);
+  const contacts = privateMessages.find(message => message.protect_content);
+  assert.equal(contacts?.text, 'Новая заявка на сайте «Годяевы».\nИмя: Тестовое имя\nТелефон: +7' + testPhone);
+  assert.doesNotMatch(privateMessages.find(message => !message.protect_content).text, /Имя из старой заявки|0000000000|from700/);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM telegram_outbox WHERE sent_at IS NOT NULL').get().count, 3);
   db.close();
 });
 

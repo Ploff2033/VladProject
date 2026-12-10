@@ -167,7 +167,8 @@ form.addEventListener('submit', async event => {
     await ensureVisit();
     attemptId ??= crypto.randomUUID();
     const response = await post('/api/lead', {
-      id: attemptId, phone: normalizedPhone, name: nameInput.value, consent: consent.checked, quiz: answers,
+      id: attemptId, phone: normalizedPhone, name: nameInput.value, consent: consent.checked,
+      consentVersion: consent.dataset.consentVersion, quiz: answers,
       website: form.elements.website.value,
     });
     const result = await response.json();

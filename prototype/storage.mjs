@@ -113,6 +113,7 @@ export function openStorage(path) {
   const settleDelivery = db.prepare(`
     UPDATE telegram_outbox SET next_attempt_at = ?, sent_at = ? WHERE lead_id = ? AND attempts = ?
   `);
+  const telegramLeadContact = db.prepare('SELECT name, phone FROM leads WHERE id = ? AND consent_version = ?');
   const claimPoll = db.prepare(`
     INSERT INTO telegram_poll (bot_id, owner, lease_until) VALUES (?, ?, ?)
     ON CONFLICT(bot_id) DO UPDATE SET owner = excluded.owner, lease_until = excluded.lease_until
@@ -194,6 +195,9 @@ export function openStorage(path) {
     claimTelegramDelivery(chatId) {
       const now = Date.now();
       return claimDelivery.get(now + 30_000, chatId, now);
+    },
+    telegramLeadContact(leadId, consentVersion) {
+      return telegramLeadContact.get(leadId, consentVersion);
     },
     settleTelegramDelivery({ leadId, attempts }, sentAt, nextAttemptAt) {
       settleDelivery.run(nextAttemptAt, sentAt, leadId, attempts);

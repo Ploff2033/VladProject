@@ -270,6 +270,7 @@ html:has(.request-dialog[open], .mobile-menu[open]) { overflow: hidden; }
   text-transform: uppercase;
 }
 .footer-group > a, .footer-socials .social-links a { color: #e0e7dc; text-decoration: none; }
+.footer-operator { margin-top: .5rem; color: #e0e7dc; font-size: .9rem; }
 .footer-phone:hover, .footer-group a:hover { text-decoration: underline; text-underline-offset: .25em; }
 .header-inner:has(> .social-links) {
   flex-wrap: wrap;
@@ -572,13 +573,7 @@ html:has(.request-dialog[open], .mobile-menu[open]) { overflow: hidden; }
   line-height: 1.06;
   letter-spacing: -.04em;
 }
-.consent-draft {
-  margin-block: 1.2rem;
-  padding: .8rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-surface);
-  background: #e9e5d9;
-}
+.consent-document > h1 + p { margin-top: 1.2rem; }
 .consent-document section { margin-top: 1.75rem; }
 .consent-document section h2 {
   margin-bottom: .45rem;

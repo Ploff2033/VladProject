@@ -9,6 +9,7 @@ import { assetTypes, configScript, htmlFor, httpsOrigin, robots, sitemap } from 
 import { questions } from './quiz-questions.mjs';
 import { readSocialLinks } from './social-links.mjs';
 import { normalizePhone } from './phone.mjs';
+import { telegramConsentVersion } from './consent.mjs';
 
 const port = Number(process.env.PORT ?? 4173);
 const host = process.env.HOST ?? '127.0.0.1';
@@ -171,6 +172,9 @@ async function route(request, response, url) {
       return json(response, 400, { message: 'Обновите страницу и повторите отправку.' });
     }
     if (storage.hasLead(body.id)) return json(response, 200, { ok: true });
+    if (consentVersion === telegramConsentVersion && body.consentVersion !== consentVersion) {
+      return json(response, 422, { field: 'consent', message: 'Обновите страницу и подтвердите актуальное согласие.' });
+    }
     const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
     let quiz = {};
     if (body.quiz !== undefined) {

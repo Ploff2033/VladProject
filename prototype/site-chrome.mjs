@@ -1,5 +1,7 @@
 import { socialNavigation } from './social-links.mjs';
 
+export const operatorDetails = '<span>ИП Годяев Владислав Сергеевич</span><br>ИНН 632142473837<br>ОГРНИП 321508100004932';
+
 const brand = `<a class="brand" href="/">
   <img class="brand-mark" src="/assets/godyaev-logo.svg" width="138" height="151" alt="">
   <span>Годяевы</span>
@@ -81,6 +83,7 @@ export function siteFooter({ socialLinks, onHome = false, mortgage = false }) {
         <h2 id="footer-legal">Правовая информация</h2>
         <a data-privacy-link hidden>Политика конфиденциальности</a>
         <a href="/data#consent" data-consent-link>Согласие на обработку данных</a>
+        <p class="footer-operator">${operatorDetails}</p>
       </nav>
     </div>
   </footer>`;

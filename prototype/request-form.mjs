@@ -1,3 +1,5 @@
+import { telegramConsentVersion } from './consent.mjs';
+
 const quiz = `<section class="lead-form" id="quiz-panel" aria-label="Предварительный разбор">
             <div class="quiz-progress">
               <p id="quiz-status" role="status">Вопрос 1 из 5</p>
@@ -35,7 +37,7 @@ export function requestForm({ withQuiz = false } = {}) {
           </div>
           <div class="consent-block" id="consent-block">
             <label class="consent">
-              <input type="checkbox" name="consent" id="consent" required aria-describedby="consent-error">
+              <input type="checkbox" name="consent" id="consent" required data-consent-version="${telegramConsentVersion}" aria-describedby="consent-error">
               <span>Даю согласие на обработку данных для ответа на заявку.</span>
             </label>
             <div class="policy-links"><a id="consent-link" href="/data#consent" data-consent-link target="_blank" rel="noopener">Текст согласия</a><a data-privacy-link hidden target="_blank" rel="noopener">Политика обработки данных</a></div>

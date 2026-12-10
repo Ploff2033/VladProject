@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { telegramConsentVersion } from './consent.mjs';
 
 const RETRY_DELAYS = [10_000, 30_000, 120_000, 300_000];
 const OFFSET_LIFETIME = 6 * 86_400_000;
@@ -37,9 +38,9 @@ async function telegramRequest(botToken, method, params, timeoutMs = 6000, abort
   }
 }
 
-export function sendTelegramMessage({ botToken, chatId }, text) {
+export function sendTelegramMessage({ botToken, chatId }, text, protectContent = false) {
   return telegramRequest(botToken, 'sendMessage', {
-    chat_id: chatId, text, link_preview_options: { is_disabled: true },
+    chat_id: chatId, text, protect_content: protectContent, link_preview_options: { is_disabled: true },
   });
 }
 
@@ -91,9 +92,14 @@ export function createTelegramDelivery(storage, publicUrl) {
       if (!settings.enabled) return;
       const delivery = storage.claimTelegramDelivery(settings.chatId);
       if (!delivery) return;
-      const text = 'Новая заявка на сайте «Годяевы».\nНомер заявки: ' + delivery.leadId.slice(0, 8) +
-        '\nКонтакты доступны в админке.' + adminLink;
-      const result = await sendTelegramMessage(settings, text);
+      const contact = /^[1-9]\d*$/.test(settings.chatId)
+        ? storage.telegramLeadContact(delivery.leadId, telegramConsentVersion)
+        : undefined;
+      const title = 'Новая заявка на сайте «Годяевы».\n';
+      const details = contact
+        ? 'Имя: ' + (contact.name.replace(/\s+/g, ' ').trim() || 'не указано') + '\nТелефон: ' + contact.phone
+        : 'Подробности доступны в админке.';
+      const result = await sendTelegramMessage(settings, title + details + adminLink, Boolean(contact));
       const delay = RETRY_DELAYS[delivery.attempts - 1];
       const nextAttempt = result.temporary && delay ? Date.now() + Math.max(delay, result.retryDelay) : null;
       storage.settleTelegramDelivery(delivery, result.ok ? Date.now() : null, nextAttempt);

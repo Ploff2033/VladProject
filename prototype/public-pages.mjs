@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { practiceHtml, practicePages } from './practice-pages.mjs';
 import { requestDialog, requestForm } from './request-form.mjs';
-import { siteFooter, siteHeader } from './site-chrome.mjs';
+import { operatorDetails, siteFooter, siteHeader } from './site-chrome.mjs';
 
 const root = new URL('./', import.meta.url);
 export const productPath = '/bankrotstvo-fizicheskih-lic';
@@ -23,7 +23,11 @@ export function httpsOrigin(value, name) {
   return url.origin;
 }
 export function htmlFor(path, publicUrl = '', socialLinks = [], contactPhone = '') {
-  if (path === '/data') return readFileSync(new URL('data.html', root), 'utf8');
+  if (path === '/data') {
+    return readFileSync(new URL('data.html', root), 'utf8')
+      .replace('<!-- operator-details -->', () => operatorDetails)
+      .replace('<!-- site-footer -->', () => siteFooter({ socialLinks }));
+  }
   const page = practicePages.get(path);
   if (page) return practiceHtml(page, path, { publicUrl, socialLinks, contactPhone });
   if (path === productPath) {
