@@ -33,10 +33,7 @@ section[id] { scroll-margin-top: 1.5rem; }
 .header-inner { min-height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; font: 700 1.42rem/1 var(--serif); white-space: nowrap; letter-spacing: -.035em; }
 .brand em { color: var(--clay); font-weight: 400; }
-.brand-mark { width: 35px; height: 35px; border: 1px solid currentColor; border-radius: 50%; display: grid; place-items: center; flex: none; }
-.brand-mark i { width: 13px; height: 14px; display: block; position: relative; border: 1px solid currentColor; border-top: 0; margin-top: 5px; }
-.brand-mark i::before { content: ""; position: absolute; width: 10px; height: 10px; left: .5px; top: -4px; transform: rotate(45deg); border: 1px solid currentColor; border-right: 0; border-bottom: 0; }
-.brand-mark i::after { content: ""; position: absolute; width: 4px; height: 7px; bottom: 0; left: 3.5px; border: 1px solid currentColor; border-bottom: 0; }
+.brand-mark { width: auto; height: 35px; object-fit: contain; flex: none; }
 .site-nav { display: flex; gap: clamp(18px, 3vw, 42px); font-size: .94rem; }
 .site-nav a { text-decoration: none; }
 .site-nav a:hover { text-decoration: underline; text-underline-offset: .3em; }
@@ -244,6 +241,13 @@ html:has(.request-dialog[open], .mobile-menu[open]) { overflow: hidden; }
 .footer-contact, .footer-group { display: grid; align-content: start; justify-items: start; gap: .55rem; }
 .footer-contact { gap: .9rem; }
 .footer-contact .brand { font-size: clamp(1.6rem, 3vw, 2.45rem); }
+.footer-contact .brand-mark {
+  width: 40px;
+  height: 40px;
+  padding: 5px;
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
 .footer-phone {
   color: var(--white);
   font-size: clamp(1.15rem, 2.2vw, 1.6rem);
@@ -317,7 +321,7 @@ html:has(.request-dialog[open], .mobile-menu[open]) { overflow: hidden; }
   .page-width { width: calc(100% - 36px); }
   .header-inner { min-height: 64px; }
   .brand { font-size: 1.23rem; gap: 7px; }
-  .brand-mark { width: 30px; height: 30px; }
+  .brand-mark { height: 30px; }
   .header-action { padding-inline: .62rem; font-size: .82rem; min-height: 40px; }
   .hero { padding-block: 34px 21px; gap: 23px; grid-template-columns: 1fr; }
   .hero-copy { padding: 0; }

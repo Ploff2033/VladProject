@@ -1,5 +1,10 @@
 import { socialNavigation } from './social-links.mjs';
 
+const brand = `<a class="brand" href="/">
+  <img class="brand-mark" src="/assets/godyaev-logo.svg" width="138" height="151" alt="">
+  <span>Годяевы</span>
+</a>`;
+
 const mobileMenuButton = `<button class="menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" aria-haspopup="dialog" aria-label="Открыть меню" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false">
     <path d="M4 6h16M4 12h16M4 18h16"/>
@@ -18,8 +23,6 @@ const mortgageNavigation = `<a href="#eligibility">Кому подходит</a>
   <a href="/#contacts">Общая консультация</a>`;
 
 export function siteHeader({ navigation = mortgageNavigation, requestHref = '#request', label = 'Оставить заявку', socialLinks, mortgage = false }) {
-  const mark = mortgage ? '<span class="brand-mark" aria-hidden="true"><i></i></span>' : '';
-  const brand = `<a class="brand" href="/">${mark}<span>Годяевы</span></a>`;
   const action = classes => `<a class="button ${classes}" href="${requestHref}" data-cta="header">${label}</a>`;
   const socials = socialNavigation(socialLinks);
 
@@ -57,7 +60,7 @@ export function siteFooter({ socialLinks, onHome = false, mortgage = false }) {
   return `<footer class="site-footer">
     <div class="page-width footer-inner">
       <div class="footer-contact">
-        <a class="brand" href="/">Годяевы</a>
+        ${brand}
         <a class="footer-phone" data-contact-phone hidden></a>
         <a class="footer-request" href="${request}" data-cta="footer">${mortgage ? 'Оценить мою ситуацию' : 'Разобрать мою ситуацию'}</a>
       </div>

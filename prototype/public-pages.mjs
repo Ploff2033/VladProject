@@ -12,6 +12,7 @@ export const assetTypes = new Map([
   ...['app.js', 'common.js', 'phone.mjs', 'quiz.js', 'quiz-questions.mjs'].map(name => ['/' + name, 'text/javascript; charset=utf-8']),
   ...['team-hero', 'team-hero-small', 'mortgage-hero', 'mortgage-hero-small', 'team-portrait-one', 'team-portrait-two', 'team-faq']
     .map(name => ['/assets/' + name + '.webp', 'image/webp']),
+  ['/assets/godyaev-logo.svg', 'image/svg+xml'],
 ]);
 
 export function httpsOrigin(value, name) {
