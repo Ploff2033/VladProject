@@ -10,6 +10,7 @@ const production = !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'produc
 const publicUrl = production ? httpsOrigin(process.env.SITE_PUBLIC_URL, 'SITE_PUBLIC_URL') : '';
 const apiOrigin = production ? httpsOrigin(process.env.LANDING_API_ORIGIN, 'LANDING_API_ORIGIN') || null : null;
 const socialLinks = readSocialLinks(process.env);
+const contactPhone = production ? process.env.SITE_CONTACT_PHONE ?? '' : '';
 
 async function write(path, content) {
   const target = join(output, path);
@@ -17,7 +18,7 @@ async function write(path, content) {
   await writeFile(target, content);
 }
 for (const path of paths) {
-  await write(path === '/' ? 'index.html' : path.slice(1) + '.html', htmlFor(path, publicUrl, socialLinks));
+  await write(path === '/' ? 'index.html' : path.slice(1) + '.html', htmlFor(path, publicUrl, socialLinks, contactPhone));
 }
 for (const path of assetTypes.keys()) {
   const relative = path.slice(1);

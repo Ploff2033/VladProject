@@ -34,23 +34,41 @@ const guides = [
     question: 'Что подготовить для разбора ипотеки?',
     intro: 'Для оценки пригодятся остаток ипотеки, примерная стоимость квартиры и сведения о просрочке.',
     body: 'Соберите выписку или справку банка об остатке долга, условия кредита и ориентир по стоимости жилья. Уточните, есть ли созаёмщики, другие собственники или уже назначенные торги. С этими сведениями юрист сможет предметно обсудить возможные сценарии и риски.',
+    detail: `<h2>Что подготовить к разговору</h2>
+      <ul><li>Ипотечный договор, график платежей и свежую справку банка с остатком долга. Если есть просрочка, запишите её сумму и дату первого пропущенного платежа.</li>
+      <li>Сведения о собственниках и созаёмщиках. В качестве ориентира по стоимости подойдут недавняя оценка или несколько объявлений о похожих квартирах.</li>
+      <li>Письма банка, документы из суда или уведомления о торгах, если они уже поступали. Запишите даты ближайших событий.</li></ul>
+      <h2>Что обсудить на консультации</h2>
+      <p>Попросите разобрать возможные сценарии для квартиры, расходы на каждом этапе и условия оплаты услуг юриста. Если важна оплата после начала работы, посмотрите <a href="${product}">как мы оцениваем возможность отсрочки гонорара при ипотеке</a>.</p>`,
   },
   {
     slug: 'summa-dolga', title: 'Как оценить, имеет ли смысл банкротство',
     question: 'С чего начать оценку долгов?',
     intro: 'Первый шаг — сопоставить сумму долга, расходы на процедуру и возможные последствия.',
     body: 'Разделите задолженность по кредиторам. Отдельно укажите просрочки, требования в суде и исполнительные производства. Добавьте примерные доходы и сведения об имуществе. Если долг относительно небольшой, попросите сравнить возможную пользу процедуры с её расходами и другими способами урегулирования.',
+    detail: `<h2>Сведите долги в один список</h2>
+      <p>Для каждого обязательства запишите кредитора, остаток, ежемесячный платёж и наличие просрочки. Отдельно отметьте залог, судебные документы и удержания из дохода. Если суммы в документах отличаются, укажите, откуда взята каждая цифра и на какую дату.</p>
+      <h2>Посчитайте, сколько денег остаётся в месяц</h2>
+      <p>Запишите регулярный доход и обязательные расходы на жильё, семью и повседневные нужды. Остаток поможет сравнить текущую нагрузку с другими вариантами, которые вы обсудите с юристом.</p>
+      <h2>Что спросить о расходах</h2>
+      <p>Попросите назвать ориентир по гонорару и отдельным расходам, объяснить сроки оплаты и показать, как стоимость зависит от имущества и стадии взыскания. На сайте есть <a href="/price">ориентир по стоимости сопровождения</a>.</p>`,
   },
   {
     slug: 'sdelki', title: 'Какие сведения собрать о прошлых сделках',
     question: 'Что рассказать о прошлых сделках с имуществом?',
     intro: 'При разборе важны продажа, дарение и другие переходы прав на имущество.',
     body: 'Составьте перечень сделок с датами, суммами и названиями документов. Отдельно отметьте, если имущество переходило родственникам или деньги получены частями. Риск проверяется по обстоятельствам каждой сделки.',
+    detail: `<h2>Восстановите хронологию</h2>
+      <p>Для каждой сделки укажите, какое имущество передали, кому и когда. Запишите цену по договору, дату фактического расчёта и способ оплаты. Если покупатель платил частями, перечислите платежи отдельно.</p>
+      <h2>Найдите документы об оплате и передаче</h2>
+      <p>Пригодятся договор, акты передачи, банковские выписки и расписки. Отметьте, если стоимость определяла независимая оценка, покупателем был родственник или имущество осталось в вашем пользовании.</p>
+      <h2>Отметьте, каких сведений не хватает</h2>
+      <p>Если платёж или дату подтвердить пока нечем, укажите это в списке. На консультации будет проще понять, какие документы стоит запросить в первую очередь.</p>`,
   },
 ];
 
 const homeQuestions = [
-  ...guides.map(({ question, body }) => [question, body]),
+  ...guides.map(({ question, body, slug, title }) => [question, body, { href: `/articles/${slug}`, title }]),
   ['Что будет с единственным жильём?', 'Единственное пригодное для проживания жильё обычно защищено от взыскания. Если квартира в ипотеке, риск её продажи оценивают отдельно, даже когда другого жилья нет.'],
   ['Может ли процедура затронуть имущество супруга?', 'Процедура может затронуть общее имущество супругов. Для оценки важно, когда и на какие средства его приобрели, как оформлена собственность и есть ли общие долги.'],
   ['Когда можно обратиться в МФЦ?', 'Внесудебное банкротство через МФЦ доступно при соблюдении условий закона. Значение имеют сумма задолженности и такие обстоятельства, как состояние исполнительного производства. Требования можно уточнить в МФЦ.'],
@@ -76,12 +94,12 @@ function guideCards() {
 }
 
 function faq(items) {
-  return `<div class="faq-list">${items.map(([question, answer]) => `<details><summary>${question}</summary><p>${answer}</p></details>`).join('')}</div>`;
+  return `<div class="faq-list">${items.map(([question, answer, guide]) => `<details><summary>${question}</summary><p>${answer}${guide ? ` <a href="${guide.href}">${guide.title}</a>` : ''}</p></details>`).join('')}</div>`;
 }
 
 export const practicePages = new Map([
   ['/', {
-    title: 'Годяевы — юридическое сопровождение банкротства',
+    title: 'Банкротство физических лиц — сопровождение Годяевых',
     description: 'Владислав и Сергей Годяевы. Предварительный разбор долгов, имущества, ипотеки и рисков банкротства физических лиц.',
     body: `
       <section class="page-width hero">
@@ -102,8 +120,8 @@ export const practicePages = new Map([
         </div>
         ${mortgageLink('Узнать об отсрочке', 'button button-outline')}
       </section>
-      <section class="page-width section team" id="specialists"><div class="team-copy"><h2>Два взгляда на одно дело</h2>${teamDescription}</div>${team}</section>
-      <section class="page-width section" id="cases"><div class="section-intro"><h2>Когда к нам обращаются</h2><p>До договора оцениваем пользу, расходы и риски процедуры.</p></div>
+      <section class="page-width section team" id="specialists"><div class="team-copy"><h2>Два взгляда на одно дело</h2>${teamDescription}<p><a href="/about">О Владиславе и Сергее Годяевых</a></p></div>${team}</section>
+      <section class="page-width section" id="cases"><div class="section-intro"><h2>Когда к нам обращаются</h2><p>До договора оцениваем пользу, расходы и риски процедуры. <a href="/cases">Посмотреть типовые ситуации</a></p></div>
         <div class="eligibility-grid">
           <article class="criterion"><h3>Долги стало трудно обслуживать</h3><p>Несколько кредитов, карт или займов. Появились просрочки.</p></article>
           <article class="criterion"><h3>Кредиторы пошли в суд</h3><p>Приставы начали взыскание, появились аресты или удержания.</p></article>
@@ -120,10 +138,10 @@ export const practicePages = new Map([
       </div></section>
       <section class="page-width section practice-cost" id="pricing">
         <h2>Стоимость сопровождения</h2>
-        <div><p class="cost-amount">от 220 000 ₽</p><p>Стоимость зависит от числа кредиторов, состава имущества, предыдущих сделок и стадии взыскания. Гонорар и расходы обсудим после оценки, до договора.</p></div>
+        <div><p class="cost-amount">от 220 000 ₽</p><p>Стоимость зависит от числа кредиторов, состава имущества, предыдущих сделок и стадии взыскания. Гонорар и расходы обсудим после оценки, до договора. <a href="/price">Подробнее о стоимости</a></p></div>
       </section>
       <section class="page-width section faq practice-faq" id="faq" aria-labelledby="faq-title">
-        <div class="practice-faq-heading" id="materials"><h2 id="faq-title">Частые вопросы</h2></div>
+        <div class="practice-faq-heading" id="materials"><h2 id="faq-title">Частые вопросы</h2><p><a href="/faq">Все вопросы</a> · <a href="/articles">Материалы о банкротстве</a></p></div>
         ${faq(homeQuestions)}
         <figure class="practice-faq-photo">
           <img src="/assets/team-faq.webp" width="960" height="740" alt="Сергей и Владислав Годяевы в студии" loading="lazy" decoding="async">
@@ -133,7 +151,7 @@ export const practicePages = new Map([
         <div class="page-width request-grid">
           <div class="request-copy">
             <h2 id="request-title">Разберём вашу ситуацию</h2>
-            <p>Ответьте на пять вопросов и оставьте телефон. Юрист уточнит детали и обсудит, подходит ли вам процедура.</p>
+            <p>Ответьте на пять вопросов и оставьте телефон. Юрист уточнит детали и обсудит, подходит ли вам процедура. <a href="/contacts">Другие способы связи</a></p>
             <a class="direct-link" data-contact-phone hidden></a>
           </div>
           ${requestForm({ withQuiz: true })}
@@ -176,17 +194,23 @@ export const practicePages = new Map([
     title: 'Контакты — Годяевы',
     description: 'Связаться с Владиславом и Сергеем Годяевыми для предварительного разбора.',
     heading: 'Связаться с нами',
-    body: `<div class="practice-article"><p>Оставьте контакт для предварительного разговора. Уточним обстоятельства и обсудим дальнейшие действия.</p><p><a class="direct-link" data-contact-phone hidden></a></p></div>${consultationLink()}`,
+    body: contactPhone => `<div class="practice-article"><p>Оставьте контакт для предварительного разговора. Уточним обстоятельства и обсудим дальнейшие действия.</p>${contactPhoneLink(contactPhone)}</div>${consultationLink()}`,
   }],
   ...guides.map(guide => [`/articles/${guide.slug}`, {
     title: `${guide.title} — Годяевы`,
     description: guide.intro,
     heading: guide.title,
-    body: `<div class="practice-article"><p>${guide.intro}</p><p>${guide.body}</p></div>${consultationLink()}`,
+    body: `<div class="practice-article"><p>${guide.intro}</p>${guide.detail}<p><a href="/articles">Все материалы о банкротстве</a></p></div>${consultationLink()}`,
   }]),
 ]);
 
 const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+function contactPhoneLink(phone) {
+  const number = phone.replace(/[^+\d]/g, '');
+  const attributes = /^\+?\d+$/.test(number) ? `href="tel:${number}">${escape(phone)}` : 'hidden>';
+  return `<a class="direct-link" data-contact-phone ${attributes}</a>`;
+}
 
 function structuredData(path, publicUrl) {
   if (!publicUrl) return '';
@@ -206,11 +230,12 @@ function structuredData(path, publicUrl) {
   return `<script type="application/ld+json">${encoded}</script>`;
 }
 
-export function practiceHtml(page, path, { publicUrl = '', socialLinks = [] } = {}) {
+export function practiceHtml(page, path, { publicUrl = '', socialLinks = [], contactPhone = '' } = {}) {
   const title = escape(page.title);
   const description = escape(page.description);
   const url = publicUrl + path;
   const onHome = path === '/';
+  const body = typeof page.body === 'function' ? page.body(contactPhone) : page.body;
   const anchorLinks = items => items.map(([id, label]) => `<a href="${onHome ? '' : '/'}${id}">${label}</a>`).join('');
   return `<!doctype html>
 <html lang="ru">
@@ -226,6 +251,7 @@ export function practiceHtml(page, path, { publicUrl = '', socialLinks = [] } = 
   ${publicUrl ? `<meta property="og:url" content="${escape(url)}"><meta property="og:image" content="${escape(publicUrl)}/assets/team-hero.webp">` : ''}
   ${structuredData(path, publicUrl)}
   <title>${title}</title>
+  <link rel="icon" href="/assets/godyaev-logo.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="/styles.css">
   <script src="/site-config.js" defer></script>
   <script type="module" src="/app.js"></script>
@@ -238,7 +264,7 @@ export function practiceHtml(page, path, { publicUrl = '', socialLinks = [] } = 
     label: 'Разобрать ситуацию',
     socialLinks,
   })}
-  <main id="main">${page.heading ? `<section class="page-width section practice-page"><h1>${page.heading}</h1>${page.body}</section>${warning}` : page.body}</main>
+  <main id="main">${page.heading ? `<section class="page-width section practice-page"><h1>${page.heading}</h1>${body}</section>${warning}` : body}</main>
   ${siteFooter({ socialLinks, onHome })}
   ${requestDialog({ withQuiz: true, inline: onHome })}
 </body>

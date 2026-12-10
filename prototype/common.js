@@ -15,10 +15,33 @@ try {
 export const utm = Object.keys(newCampaign).length ? newCampaign : previousCampaign;
 export const apiOrigin = globalThis.LANDING_API_ORIGIN ?? null;
 
+const header = document.querySelector('.site-header');
+if (header) {
+  const root = document.documentElement;
+  let headerHeight = 0;
+  let previousY = Math.max(0, window.scrollY);
+  function measureHeader() {
+    headerHeight = header.offsetHeight;
+    root.style.setProperty('--site-header-height', `${headerHeight}px`);
+  }
+
+  header.classList.add('is-sticky');
+  measureHeader();
+  new ResizeObserver(measureHeader).observe(header);
+  window.addEventListener('scroll', () => {
+    const maxY = Math.max(0, root.scrollHeight - root.clientHeight);
+    const y = Math.min(maxY, Math.max(0, window.scrollY));
+    const delta = y - previousY;
+    if (y > headerHeight && Math.abs(delta) < 8) return;
+
+    header.classList.toggle('is-hidden', y > headerHeight && delta > 0);
+    previousY = y;
+  }, { passive: true });
+}
+
 const menuToggle = document.querySelector('.menu-toggle');
 const mobileMenu = document.querySelector('.mobile-menu');
-if (menuToggle && typeof mobileMenu?.showModal === 'function') {
-  const header = menuToggle.closest('.site-header');
+if (header && menuToggle && typeof mobileMenu?.showModal === 'function') {
   const mobile = matchMedia('(max-width: 720px)');
   header.classList.add('has-mobile-menu');
   menuToggle.hidden = false;

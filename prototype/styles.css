@@ -17,7 +17,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: var(--site-header-height, 0px); }
 body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.6 var(--sans); }
 a { color: inherit; }
 img { display: block; max-width: 100%; }
@@ -30,6 +30,14 @@ section[id] { scroll-margin-top: 1.5rem; }
 .skip-link:focus { transform: none; }
 
 .site-header { border-bottom: 1px solid var(--line); }
+.site-header.is-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--paper);
+  transition: transform .22s ease;
+}
+.site-header.is-hidden:not(:has(:focus-visible, .mobile-menu[open])) { transform: translateY(-100%); }
 .header-inner { min-height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; font: 700 1.42rem/1 var(--serif); white-space: nowrap; letter-spacing: -.035em; }
 .brand em { color: var(--clay); font-weight: 400; }

@@ -139,7 +139,7 @@ async function route(request, response, url) {
     if (path === '/api/site-settings') {
       return json(response, 200, { contactPhone, privacyUrl, consentUrl });
     }
-    const page = htmlFor(path === '/index.html' ? '/' : path, indexOrigin, socialLinks);
+    const page = htmlFor(path === '/index.html' ? '/' : path, indexOrigin, socialLinks, contactPhone);
     if (page) return sendStatic(response, method, page, 'text/html; charset=utf-8');
     if (path === '/site-config.js') return sendStatic(response, method, configScript(''), 'text/javascript; charset=utf-8');
     if (path === '/robots.txt') return sendStatic(response, method, robots(indexOrigin), 'text/plain; charset=utf-8');

@@ -22,10 +22,10 @@ export function httpsOrigin(value, name) {
       url.search || url.hash) throw new Error(name + ' должен быть HTTPS-адресом без пути, параметров и логина.');
   return url.origin;
 }
-export function htmlFor(path, publicUrl = '', socialLinks = []) {
+export function htmlFor(path, publicUrl = '', socialLinks = [], contactPhone = '') {
   if (path === '/data') return readFileSync(new URL('data.html', root), 'utf8');
   const page = practicePages.get(path);
-  if (page) return practiceHtml(page, path, { publicUrl, socialLinks });
+  if (page) return practiceHtml(page, path, { publicUrl, socialLinks, contactPhone });
   if (path === productPath) {
     const meta = publicUrl
       ? `<link rel="canonical" href="${publicUrl + path}"><meta property="og:url" content="${publicUrl + path}"><meta property="og:image" content="${publicUrl}/assets/mortgage-hero.webp">`
